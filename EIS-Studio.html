@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EIS Studio · 阻抗谱拟合</title>
+<style>
+:root{--ink:#1b303a;--muted:#627680;--line:#dfe7e9;--bg:#f3f6f8;--teal:#007e78;--light:#e9f7f4;--orange:#f27b42;--radius:14px;--pad:23px}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;white-space:nowrap;border:0;font-weight:500;padding:0;transition:background .14s,color .14s,border .14s}
+button:hover{color:var(--teal)}button:disabled{opacity:.5;cursor:default}
+input,select,textarea,.btn{background:white;border:1px solid #d4dee2;border-radius:8px;padding:0 13px;height:38px;min-width:0;outline:none}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #1ca99970;outline-offset:1px}
+.btn:hover{background:#f4faf9;border-color:#b1d5d0}
+.primary{color:white;background:var(--teal);border-color:var(--teal);padding:0 17px}
+.primary:hover{background:#006c67;color:white;border-color:#006c67}
+.icon{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
+.iconBtn{width:32px;height:32px;color:#60757d;border-radius:6px}
+.iconBtn:hover,.iconBtn.active{color:var(--teal);background:var(--light)}
+.row,.brand,.top,.tools,.head,.strip,.file,.metric,.end{display:flex;align-items:center;gap:10px}
+.end{margin-left:auto}.muted,small{color:var(--muted)}small,.small{font-size:12px}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:94%;max-width:1460px;margin:auto}
+.top{height:70px;justify-content:space-between}
+.brand{font:700 22px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.7px}
+.brand svg{width:36px;height:36px}
+.tagline{font-size:14px;margin-left:6px;border-left:1px solid var(--line);padding-left:16px;letter-spacing:1px;color:#526973}
+.tools{gap:12px}.help{color:#53666f;margin-right:10px}
+main.wrap{padding:20px 0}
+.panel{border-radius:var(--radius);background:#fff;border:1px solid var(--line);box-shadow:0 2px 4px rgba(31,64,71,.025)}
+.strip{padding:13px 20px;gap:24px;margin-bottom:18px}
+.file{min-width:0;max-width:40%}
+#fileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+#choose{min-width:0}
+.fileLogo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--light);color:var(--teal);flex-shrink:0}
+.fileLogo svg{width:21px;height:21px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap;color:#00786c;background:var(--light);font-weight:500}
+#demo{background:#edf2f6;color:#5c7284}
+.metric{border-left:1px solid var(--line);padding-left:24px;color:var(--muted);gap:9px;font-size:13px}
+.metric b{color:#243941;font-size:14px;font-weight:550}
+.strip .end{gap:18px;font-size:13px;color:#506772}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(332px,28vw,406px);align-items:start;gap:18px}
+.left{display:grid;gap:18px;min-width:0}
+.chart{min-width:0;position:relative;display:flex;flex-direction:column}
+.tabbar{display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--line);padding:0 var(--pad)}
+.tab{height:56px;color:#5b707c;position:relative;font-weight:500;gap:7px}
+.tab.active{color:var(--teal);font-weight:620}
+.tab.active:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--teal);border-radius:3px}
+.tabbar .end{gap:5px}
+#chartBody{height:clamp(346px,30.5vw,495px);position:relative;display:flex;flex-direction:column}
+#plot{width:100%;min-height:0;flex:1;display:block}
+.chart.big{position:fixed;inset:12px;z-index:6;box-shadow:0 0 0 50px #10263590}
+.big #chartBody{flex:1;height:auto;min-height:0}
+#legend{display:flex;align-items:center;gap:20px;padding:16px var(--pad) 0;color:#536771;font-size:13px}
+.legendItem{display:inline-flex;gap:7px;align-items:center}
+.point{width:10px;height:10px;border:2px solid var(--teal);border-radius:50%;background:white}
+.line{height:3px;width:21px;background:var(--orange);border-radius:3px}
+input[type=checkbox]{accent-color:var(--teal);height:15px;width:15px;margin:0;cursor:pointer}
+label.row{gap:7px;cursor:pointer}
+.foot{border-top:1px solid #edf1f3;font-size:12px;min-height:43px;color:var(--muted);padding:8px var(--pad);display:flex;align-items:center;gap:7px}
+.foot svg{width:16px}.link{color:var(--teal);font-size:13px;gap:6px}
+.tip{position:absolute;z-index:2;pointer-events:none;background:#17303af2;color:white;padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.8;box-shadow:0 4px 12px #14293322}
+.head{min-height:60px;padding:0 var(--pad);gap:12px}
+h2,h3,p{margin:0}h2{font-size:16px;font-weight:620;display:flex;align-items:center;gap:9px}h2 .icon{color:var(--teal);width:20px;height:20px}
+h3{font-size:14px;font-weight:600}
+.result{overflow:hidden}
+#stats{gap:21px;font-size:13px;color:var(--muted)}
+#stats b{font-size:14px;color:var(--ink);font-weight:600;margin-left:5px}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
+th{background:#f6f9fa;color:var(--muted);font-weight:500;font-size:12px}
+td,th{padding:10px 15px;border-top:1px solid #eaf0f2}
+td:first-child,th:first-child{text-align:left;padding-left:var(--pad)}
+td:last-child,th:last-child{padding-right:var(--pad)}
+td:first-child b{display:inline-block;min-width:47px;font-weight:600;font-size:14px}
+td:nth-child(2){font-weight:550}
+.scroll{overflow:auto}
+#dataTable{position:absolute;inset:0}
+#dataTable th{position:sticky;top:0}
+#dataTable tr:hover{background:#f4faf9}
+.off{opacity:.5}
+.notice{background:#fffaee;color:#966121;padding:10px var(--pad);font-size:13px}
+.empty{padding:23px;text-align:center;color:var(--muted)}
+.side{padding:0 var(--pad) 21px;min-width:0}
+.side .head{padding:0;min-height:59px}
+select{width:100%;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23586d77' stroke-width='1.8'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right 12px center no-repeat;padding-right:32px}
+#model{font-weight:500;height:41px}
+#circuit{display:flex;align-items:center;justify-content:center;margin-top:13px;background:radial-gradient(#dce8e8 .8px,transparent .95px) 0 0 / 12px 12px,#f6fafa;border:1px solid #e3eded;border-radius:9px;height:126px;overflow:hidden}
+#circuit svg{max-height:100%;width:100%}
+.divider{border-top:1px solid var(--line);margin-top:20px}
+.param{display:grid;grid-template-columns:52px 1fr 30px;gap:10px;align-items:center;margin-bottom:11px}
+.param label{font-weight:550}
+.field{position:relative;display:flex;align-items:center}
+.field input{width:100%;padding:0 62px 0 11px;line-height:36px;font-size:14px;height:38px}
+.field small{position:absolute;right:11px;pointer-events:none;color:#586f7b}
+.lock{color:#82949e}.lock svg{width:17px}
+#options{padding:17px 0;width:100%;font-size:14px;font-weight:550}
+#options[aria-expanded=true] .end{transform:rotate(180deg)}
+#settings{display:grid;gap:12px;font-size:13px;margin-bottom:20px}
+#settings input:not([type=checkbox]){width:100%}
+#run{width:100%;height:45px;font-size:15px;gap:9px;font-weight:550;border-radius:9px;margin-top:4px}
+.local{display:flex;align-items:center;justify-content:center;gap:6px;color:#70858d;font-size:12px;margin-top:15px}
+.local svg{width:15px}
+footer{font-size:12px;text-align:center;color:#748990;padding:24px 0 9px}
+dialog{padding:0;border:1px solid var(--line);border-radius:16px;max-height:88dvh;width:min(540px,94vw);color:var(--ink);box-shadow:0 15px 70px #17343a33}
+dialog::backdrop{background:#132e3960;backdrop-filter:blur(2px)}
+dialog .head{border-bottom:1px solid var(--line)}
+#content{padding:20px 24px 24px;line-height:1.75}
+#content p{color:#536973;font-size:13px;margin:5px 0 15px}
+#content p:last-child{margin-bottom:0}
+#content textarea{display:block;width:100%;height:210px;resize:vertical;padding:12px;font:13px/1.7 monospace;margin-bottom:15px}
+.choice{width:100%;justify-content:flex-start;padding:12px 10px;white-space:normal;overflow-wrap:anywhere;text-align:left;border-radius:8px;gap:13px}
+.choice:hover,.choice.selected{background:var(--light);color:var(--teal)}
+.choice small{display:block;margin-top:3px}
+.choice svg{color:var(--teal)}
+#drop{padding:30px 10px;margin-bottom:16px;background:#f2fbf9;color:var(--teal);border:1px dashed #8ecbc3;border-radius:10px;width:100%;display:grid;justify-items:center}
+#drop svg{width:30px;height:30px}
+#toast,#drag{position:fixed;z-index:20;pointer-events:none}
+#toast{bottom:26px;left:50%;transform:translateX(-50%);border-radius:9px;box-shadow:0 5px 18px #132e3922;padding:12px 20px;background:#19383d;color:#fff;max-width:90vw;width:max-content}
+#drag{inset:13px;background:#e7faf6f0;color:var(--teal);display:grid;place-items:center;font-size:20px;border:2px dashed;border-radius:14px}
+[hidden]{display:none!important}
+@media(min-width:1550px){.wrap{width:92%}.layout{gap:22px}.param{margin-bottom:14px}}
+@media(max-width:1120px){:root{--pad:17px}.wrap{width:96%}.layout,.left{gap:13px}.tabbar{gap:19px}.strip{gap:14px;padding:12px 16px}.metric{padding-left:14px}.metric span{display:none}.tab .icon{display:none}#stats{gap:10px}.head{gap:8px}.result td small{display:none}.tagline{letter-spacing:0}}
+@media(max-width:900px){.tagline,.help span,.strip .end button span{display:none}.help{margin:0}.layout{grid-template-columns:minmax(0,1fr)}.left{display:contents}.result{grid-row:3}.side{grid-row:2}.wrap{width:94%}.chart{grid-row:1}.tab .icon{display:block}.tabbar{gap:24px}.file{max-width:46%}.strip .end{gap:12px}.tools{gap:10px}.chart #chartBody{height:clamp(320px,55vw,450px)}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.side .divider{border:0;margin:0}.side>section{grid-column:1}.side>section:nth-child(2){grid-column:2;grid-row:1/4}.param{grid-template-columns:38px 1fr 30px;gap:5px}.local{margin:6px 0 0}.result td small{display:inline}}
+@media(max-width:650px){:root{--pad:14px}.top{height:60px}.brand{font-size:17px;gap:6px}.brand svg{width:29px;height:29px}.tools{gap:7px}.tools .btn{height:35px;font-size:13px;padding:0 10px;gap:4px}#export span{display:none}.wrap{width:95%}main.wrap{padding:12px 0}.strip{gap:8px 13px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px}.file{max-width:calc(100% - 74px);gap:7px}.fileLogo{width:29px;height:29px}.fileLogo svg{width:17px}#fileName{font-size:13px}.metric{order:3;border:none;padding:0;font-size:12px;gap:4px}.metric:nth-child(2){width:30%}.metric span{display:inline}.metric b{font-size:12px}.tabbar{gap:14px}.tab{font-size:13px;height:48px}.tab svg.icon{display:none}.tabbar .end{gap:0}.tabbar button.iconBtn{width:26px}.side{display:block}.side .divider{border-top:1px solid var(--line);margin-top:15px}.head{min-height:52px}.result .head{flex-wrap:wrap;padding:13px var(--pad)}#stats{order:4;width:100%;justify-content:space-between}.result td small{display:none}td,th{padding:8px 9px}#legend{font-size:12px;gap:13px}.chart #chartBody{height:300px}.foot{font-size:11px}.chart.big{inset:3px}.param{grid-template-columns:45px 1fr 35px;gap:10px}.foot .link{font-size:11px}#circuit svg{max-width:390px}.big #chartBody{height:auto}}
+@media(max-width:380px){.tabbar{gap:10px;padding:0 9px}.tab{font-size:12px}.tools .primary svg{display:none}.metric span{display:none}.foot svg{display:none}}
+@media(min-width:901px) and (max-height:860px){
+.top{height:60px}main.wrap{padding-top:14px}.strip{padding-top:9px;padding-bottom:9px;margin-bottom:14px}
+.side .head{min-height:48px}.param{margin-bottom:8px}.field input{height:34px}.divider{margin-top:14px}#circuit{height:104px;margin-top:10px}#options{padding:13px 0}.side{padding-bottom:15px}#run{height:41px}#chartBody{height:clamp(325px,44vh,380px)}.tab{height:50px}
+}
+@media(min-width:901px) and (max-height:740px){.side .head{min-height:44px}.param{margin-bottom:6px}#circuit{height:90px}#options{padding:10px 0}.divider{margin-top:10px}}
+@media(min-width:901px) and (max-width:1000px){.tabbar{gap:15px}.result .head{flex-wrap:wrap;padding:10px var(--pad)}#stats{order:4;width:100%}.result #copy{margin-left:auto}}
+@media(max-width:650px){.result #copy{margin-left:auto}}
+</style></head>
+<body>
+<header><div class="wrap top">
+<div class="row"><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#007e78"/><path d="M6 23h5l4-12 6 18 5-15 3 9h5" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>EIS Studio</div><span class="tagline">电化学阻抗谱拟合</span></div>
+<div class="tools"><button id="help" class="help" title="使用说明"><i data-i="help"></i><span>使用说明</span></button><button id="export" class="btn" title="导出结果"><i data-i="download"></i><span>导出结果</span></button><button id="import" class="btn primary"><i data-i="upload"></i>导入数据</button></div></div></header>
+<main class="wrap">
+<div class="strip panel">
+<div class="file"><div class="fileLogo"><i data-i="file"></i></div><button id="choose" title="切换数据集"><span id="fileName"></span><i data-i="down"></i></button><span class="pill" id="demo">示例数据</span></div>
+<div class="metric"><span>数据点</span><b id="points"></b></div><div class="metric"><span>频率范围</span><b id="range"></b></div>
+<div class="end"><button id="paste" title="粘贴数据"><i data-i="paste"></i><span>粘贴数据</span></button><button id="more" title="数据设置"><i data-i="more"></i></button></div>
+</div>
+<div class="layout"><div class="left">
+<section class="panel chart" id="chart">
+<div class="tabbar">
+<button class="tab active"><i data-i="arc"></i>Nyquist 图</button><button class="tab"><i data-i="wave"></i>Bode 图</button><button class="tab"><i data-i="res"></i>残差图</button><button class="tab"><i data-i="table"></i>数据表</button>
+<div class="end"><button id="savePlot" class="iconBtn" title="下载当前图表"><i data-i="download"></i></button><button id="expand" class="iconBtn" title="放大或还原"><i data-i="expand"></i></button></div></div>
+<div id="chartBody"><div id="legend"></div><svg id="plot" xmlns="http://www.w3.org/2000/svg"></svg><div class="tip" id="tip" hidden></div><div id="dataTable" class="scroll" hidden></div></div>
+<div class="foot"><i data-i="mouse"></i><span id="hint"></span><button class="link end" id="restore"></button></div>
+</section>
+<section class="panel result">
+<div class="head"><h2><i data-i="report"></i>拟合结果</h2><span id="status" class="pill"></span><div class="end" id="stats"></div><button class="iconBtn" id="copy" title="复制参数表"><i data-i="copy"></i></button></div>
+<div id="results"></div></section>
+</div>
+<div><aside class="panel side">
+<section><div class="head"><h2><i data-i="circuit"></i>等效电路</h2></div><select id="model" aria-label="等效电路"></select><div id="circuit"></div></section>
+<section class="divider"><div class="head"><h2><i data-i="sliders"></i>初始参数</h2><button class="link end" id="guess"><i data-i="wand"></i>自动估算</button></div>
+<div id="params"></div></section>
+<section class="divider"><button id="options" aria-expanded="false"><i data-i="gear"></i>拟合设置<span class="end"><i data-i="down"></i></span></button>
+<div id="settings" hidden><span>拟合频率范围 (Hz)</span><div class="row"><input id="low" aria-label="最低频率" type="number" step="any"> 至 <input id="high" aria-label="最高频率" type="number" step="any"></div>
+<select id="weight" aria-label="权重"><option value="mod">模值加权 · 1 / |Z|²</option><option value="unit">等权重 · 1</option></select>
+<label class="row"><input type="checkbox" id="multi" checked>多组初值寻优</label></div>
+<button id="run" class="btn primary"><i data-i="play"></i>开始拟合</button></section>
+</aside><div class="local"><i data-i="shield"></i>仅在本地计算，数据不会上传</div></div>
+</div>
+</main>
+<input type="file" id="files" multiple hidden>
+<dialog id="dialog"><div class="head"><h2 id="title"></h2><button class="iconBtn end" id="close" title="关闭"><i data-i="close"></i></button></div><div id="content"></div></dialog>
+<div id="drag" hidden>松开以导入阻抗谱数据</div><div id="toast" hidden role="status"></div>
+<script>
+"use strict";
+const models=[
+ ['Randles · CPE + Warburg','Qw'],
+ ['Randles · C + Warburg','Cw'],
+ ['单时间常数 · R ∥ CPE','Q'],
+ ['单时间常数 · R ∥ C','C'],
+ ['双时间常数 · 双 CPE','QQ'],
+ ['双时间常数 · 双 RC','CC'],
+ ['双时间常数 · CPE + 扩散','QQw'],
+ ['串联扩散 · R ∥ CPE + W','Qs'],
+ ['含电感 · L + R ∥ CPE','LQ'],
+ ['含电感 · 双 CPE + 扩散','LQQw']
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)), tau=Math.PI*2;
+function model(i){
+ const [name,code]=models[i], n=code.match(/[QC]/g).length, parts=[], blocks=[];
+ const add=(key,unit,desc,alpha=false)=>parts.push({key,unit,desc,alpha})-1;
+ const L=code.includes('L')?add('L','H','串联电感'):-1;
+ const Rs=add('Rs','Ω','串联欧姆电阻');
+ let formula=(L>=0?'L + ':'')+'Rs';
+ for(let j=1;j<=n;j++){
+   const c=code.includes('C'), suffix=n===1?'':j, k=n===1?'Rct':'R'+j;
+   const r=add(k,'Ω',n===1?'电荷转移电阻':'支路电阻 '+j);
+   const q=add(c?(n===1?'Cdl':'C'+suffix):'Q'+suffix,c?'F':'S·sⁿ',c?'电容':'常相位元件系数');
+   const a=c?-1:add('n'+suffix,'','常相位指数',true);
+   const w=j===n && code.endsWith('w');
+   const label=(c?parts[q].key:'CPE'+suffix);
+   blocks.push({r,q,a,w,label});
+   formula+=' + ('+label+' ∥ '+(w?'('+k+' + W)':k)+')';
+ }
+ const W=/[ws]/.test(code)?add('σ','Ω·s⁻½','半无限扩散系数'):-1,series=code.endsWith('s');
+ if(series)formula+=' + W';
+ return {name,code,parts,blocks,L,Rs,W,series,formula};
+}
+function z(m,p,f){
+ const w=tau*f, d=m.W<0?0:p[m.W]/Math.sqrt(w);
+ let x=p[m.Rs]+(m.series?d:0), y=(m.L<0?0:w*p[m.L])-(m.series?d:0);
+ for(const b of m.blocks){
+   const r=p[b.r]+(b.w?d:0), s=b.w?-d:0, h=r*r+s*s, a=b.a<0?1:p[b.a], q=p[b.q]*w**a;
+   const u=r/h+q*Math.cos(a*Math.PI/2), v=-s/h+q*Math.sin(a*Math.PI/2), g=u*u+v*v;
+   x+=u/g;y-=v/g;
+ }
+ return [x,y];
+}
+function guess(m,data,variant=0){
+ const first=data[0],last=data.at(-1),mag=d=>Math.hypot(d.x,d.y);
+ const rs=Math.max(1e-12,first.x>0?first.x:mag(first)*.15);
+ let peak=data.filter((d,i)=>i>0&&i<data.length-1&&d.y<=data[i-1].y&&d.y<data[i+1].y&&d.y<0);
+ peak.sort((a,b)=>a.y-b.y);
+ let top=peak[0]||data.reduce((a,b)=>a.y<b.y?a:b);
+ const span=Math.max(...data.map(d=>d.x))-rs;
+ let R=Math.max(span,rs*.1,1e-12);
+ if(m.W>=0&&peak.length)R=Math.min(R,Math.max(2*(top.x-rs),-top.y*2.3,.02*R));
+ if(variant===2)R=Math.max(.1*span,rs*.1);
+ const p=[];p[m.Rs]=rs;
+ if(m.L>=0)p[m.L]=Math.max(1e-12,first.y,mag(first)*.01)/(tau*first.f);
+ if(m.W>=0)p[m.W]=Math.max(1e-12,-last.y,.01*R)*Math.sqrt(tau*last.f);
+ const two=m.blocks.length===2;
+ const other=peak.find(d=>Math.abs(Math.log10(d.f/top.f))>1);
+ const pks=[top.f,other?.f||top.f/100].sort((a,b)=>b-a);
+ m.blocks.forEach((b,j)=>{
+   const a=b.a<0?1:[.88,.72,.96,.85][variant];
+   let f=two?pks[j]:top.f;
+   if(variant||!peak.length)f=last.f*(first.f/last.f)**(two?[[.75,.25],[.61,.16],[.88,.42],[.52,.32]][variant][j]:[.5,.35,.7,.51][variant]);
+   p[b.r]=R*(two?[[.5,.5],[.2,.8],[.8,.2],[.5,.5]][variant][j]:1);
+   p[b.q]=1/(p[b.r]*(tau*f)**a);
+   if(b.a>=0)p[b.a]=a;
+ });
+ return p;
+}
+function solve(A,b){
+ const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
+ for(let j=0;j<n;j++){
+   let k=j;for(let i=j+1;i<n;i++)if(Math.abs(M[i][j])>Math.abs(M[k][j]))k=i;
+   [M[j],M[k]]=[M[k],M[j]];
+   const s=M[j][j]; if(!(Math.abs(s)>1e-13))return null;
+   for(let l=j;l<=n;l++)M[j][l]/=s;
+   for(let i=0;i<n;i++)if(i!==j){
+     const t=M[i][j];for(let l=j;l<=n;l++)M[i][l]-=t*M[j][l];
+   }
+ }
+ return M.map(r=>r[n]);
+}
+function fit(m,data,initial,locked,weight,multi){
+ const free=m.parts.map((_,i)=>i).filter(i=>!locked[i]), n=free.length;
+ if(new Set(data.map(d=>d.f)).size<3||data.length*2<=n)throw Error('有效频点不足，请扩大频率范围或减少自由参数');
+ const ws=data.map(d=>weight==='mod'?1/Math.max(1e-20,Math.hypot(d.x,d.y)):1);
+ const encode=p=>free.map(i=>Math.log(p[i]));
+ const decode=t=>{const p=initial.slice();free.forEach((i,j)=>p[i]=Math.exp(t[j]));return p};
+ function err(t){
+   const p=decode(t),r=new Float64Array(2*data.length);
+   for(let i=0;i<data.length;i++){
+     const d=data[i],[x,y]=z(m,p,d.f); r[2*i]=(x-d.x)*ws[i];r[2*i+1]=(y-d.y)*ws[i];
+   }
+   return r;
+ }
+ function dot(a,b){let v=0;for(let i=0;i<a.length;i++)v+=a[i]*b[i];return v}
+ function normal(t,r){
+   const J=t.map((x,j)=>{
+     const u=t.slice();u[j]+=1e-5;const y=err(u);u[j]-=2e-5;const v=err(u);
+     for(let i=0;i<y.length;i++)y[i]=(y[i]-v[i])/2e-5;
+     return y;
+   });
+   const scales=J.map(c=>Math.max(1e-30,Math.sqrt(dot(c,c))));
+   return {A:J.map((a,i)=>J.map((b,j)=>dot(a,b)/(scales[i]*scales[j]))),g:J.map((a,i)=>-dot(a,r)/scales[i]),scales};
+ }
+ const bound=(v,j)=>m.parts[free[j]].alpha?clamp(v,Math.log(.001),0):clamp(v,-46,46);
+ function run(seed){
+   let t=encode(seed).map(bound),r=err(t),cost=dot(r,r),lambda=.001,ok=!n,it=0;
+   for(;it<180&&!ok;it++){
+     const {A,g,scales}=normal(t,r);
+     let better=false;
+     for(let trial=0;trial<14;trial++){
+       const delta=solve(A.map((row,i)=>row.map((a,j)=>a+(i===j?lambda:0))),g);
+       if(!delta)break;
+       const u=t.map((a,j)=>bound(a+clamp(delta[j]/scales[j],-2,2),j));
+       let step=Math.max(...u.map((a,j)=>Math.abs(a-t[j])));
+       const rr=err(u), c=dot(rr,rr);
+       if(c<cost){
+         ok=step<1e-8||(cost-c)<1e-11*cost;
+         t=u;r=rr;cost=c;lambda=Math.max(1e-10,lambda*.28);better=true;break;
+       }
+       if(step<1e-9&&lambda<10){ok=true;break}
+       lambda*=8;
+     }
+     if(!better)break;
+   }
+   return {t,cost,ok,it};
+ }
+ let best=run(initial);
+ if(multi&&n)for(let v=0;v<4;v++){
+   const candidate=run(guess(m,data,v));
+   if(candidate.cost<best.cost)best=candidate;
+ }
+ const {t,cost,ok,it}=best,p=decode(t);
+ if(!Number.isFinite(cost))throw Error('计算超出范围，请检查初值、数据单位和模型');
+ const chi=cost/(2*data.length-n),{A,scales}=normal(t,err(t)),se=[];
+ free.forEach((i,j)=>{
+   const inv=solve(A,A.map((_,k)=>+(k===j)));
+   se[i]=inv&&inv[j]>=0?Math.sqrt(inv[j]*chi)/scales[j]:NaN;
+ });
+ let sum=0;
+ data.forEach(d=>{const [x,y]=z(m,p,d.f);sum+=((x-d.x)**2+(y-d.y)**2)/Math.max(1e-40,d.x*d.x+d.y*d.y)});
+ const weak=free.some((i,j)=>!Number.isFinite(se[i])||se[i]>.5||Math.abs(t[j])>=46||(m.parts[i].alpha&&(p[i]>=.9999999||p[i]<=.001001)));
+ return {p,se,chi,rms:Math.sqrt(sum/data.length),ok,weak,it,n,count:data.length,weight};
+}
+function parse(source){
+ if(source.includes('\0'))throw Error('无法读取二进制文件，请在辰华软件中先导出 TXT');
+ const lines=source.replace(/^\uFEFF/,'').replace(/[−－]/g,'-').trim().split(/\r\n?|\n/);
+ let cols=[0,1,2],start=0,neg=false,found=false,invalid=0,separator,scale=[1,1,1];
+ function split(line,sep){return line.trim().split(sep).map(v=>v.trim().replace(/^"(.+)"$/,'$1'))}
+ function delim(line){return line.includes(',')?',':line.includes(';')?';':line.includes('\t')?'\t':/\s+/}
+ for(let i=0;i<lines.length;i++){
+   const line=lines[i],sep=delim(line),cells=split(line,sep);
+   const norm=cells.map(c=>c.toLowerCase().replace(/[’′]/g,"'").replace(/[″”"]|''/g,'ii').replace(/[\s_()\[\]]/g,''));
+   const f=norm.findIndex(c=>/^(#?freq|f$|f\/?hz|频率)/.test(c));
+   if(f<0||cells.length<3)continue;
+   const x=norm.findIndex(c=>/^(z'|zre|rez|real|实部|阻抗实部)/.test(c));
+   const y=norm.findIndex(c=>/^-?(zii|zim|imz|imag|虚部|阻抗虚部)/.test(c));
+   if(x<0||y<0){if(/phase|\|z\||相位/i.test(line))throw Error('没有找到阻抗实部和虚部列，请导出 Z′ 和 Z″');continue}
+   if(Math.max(f,x,y)>2&&sep instanceof RegExp&&/\s[(/]/.test(line))continue;
+   cols=[f,x,y];start=i+1;neg=norm[y].startsWith('-');found=true;separator=sep;
+   scale=cols.map(k=>/k(Hz|ohm|Ω)/i.test(cells[k])?1000:/M(Hz|ohm|Ω)/.test(cells[k])?1e6:/m(Hz|ohm|Ω)/.test(cells[k])?.001:1);
+   break;
+ }
+ const data=[];
+ for(let i=start;i<lines.length;i++){
+   const line=lines[i].trim();if(!line||/^[#%]/.test(line))continue;
+   const cells=split(line,separator||delim(line));
+   if(found&&/^(freq(uency)?|频率)/i.test(cells[0]))throw Error('文件中有多组谱，请将每组分别保存为单独的文件');
+   const [f,x,y]=cols.map((k,j)=>cells[k]?Number(cells[k].replace(/[dD]([+\-]?\d+)$/,'e$1'))*scale[j]:NaN);
+   if([f,x,y].every(Number.isFinite)&&f>0&&(x||y)&&f<1e30&&f>1e-30&&Math.hypot(x,y)<1e40)data.push({f,x,y:neg?-y:y});
+   else if(data.length||found)invalid++;
+ }
+ if(data.length<3)throw Error('至少需要 3 个有效频点。请检查频率、Z′、Z″ 三列，或使用辰华导出的 TXT。');
+ if(data.length>50000)throw Error('单组数据请控制在 50,000 点以内');
+ data.sort((a,b)=>b.f-a.f);
+ return {data,neg,found,invalid};
+}
+const $=id=>document.getElementById(id),paths={
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ file:'M5 2h9l5 5v15H5zM14 2v6h5M8 17v-3m4 3v-6m4 6v-4',
+ down:'M6 9l6 6 6-6',paste:'M8 5H4v16h16V5h-4M8 3h8v4H8zM8 12h8M8 16h5',
+ more:'M4 12h.4m7.4 0h.4m7.4 0h.4',
+ arc:'M3 19V5m0 14h18M5 16C6 5 15 5 16 15l5-6',
+ wave:'M3 19V5m0 14h18M6 8h4c5 0 3 7 10 7',
+ res:'M3 12h18M5 7h1m3 10h1m3-12h1m3 10h1',
+ table:'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
+ expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ mouse:'M5 9a7 7 0 0 1 14 0v6a7 7 0 1 1-14 0zM12 6v4',
+ report:'M5 2h14v20H5zM8 7h8M8 12h8M8 17h4',
+ copy:'M9 9h12v12H9zM15 6V3H3v12h3',
+ circuit:'M2 12h4m12 0h4M6 12V5h4m4 0h4v14h-3M6 12v7h3M9 17h6v4H9zM10 2v6m4-6v6',
+ sliders:'M3 6h4m4 0h10M7 4h4v4H7zM3 12h11m4 0h3M14 10h4v4h-4zM3 18h4m4 0h10M7 16h4v4H7z',
+ wand:'M3 18 15 6l3 3L6 21zM12 9l3 3M6 2v6M3 5h6M19 14v6m-3-3h6M19 2h3m-1.5-1.5v3',
+ gear:'M9 4l1-2h4l1 2 2 1h2l2 4-2 2v2l2 2-2 4h-2l-2 1-1 2h-4l-1-2-2-1H5l-2-4 2-2v-2L3 9l2-4h2zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ play:'M6 4 20 12 6 20z',shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6',
+ close:'M6 6l12 12M6 18 18 6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+ unlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 15v2',check:'M5 12l4 4L19 6'
+};
+function icon(k){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="'+(k==='play'?'currentColor':'none')+'" stroke-width="'+(k==='more'?3.3:1.8)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('i[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i));
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function num(v,d=5){
+ if(!Number.isFinite(v))return '—';
+ if(!v)return '0';
+ return Math.abs(v)<.001||Math.abs(v)>=1e6?Number(v.toPrecision(d)).toExponential().replace('e+','e'):String(Number(v.toPrecision(d)));
+}
+const hz=f=>f>=1e6?num(f/1e6)+' MHz':f>=1e3?num(f/1e3)+' kHz':num(f)+' Hz';
+const pct=v=>Number.isFinite(v)?num(v*100,3)+'%':'—';
+let timer;
+function toast(msg){clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3600)}
+function dialog(title,html){
+ $('title').textContent=title;$('content').innerHTML=html;
+ if(!$('dialog').open)$('dialog').showModal();
+ $('dialog').scrollTop=0;
+}
+const closeModal=()=>$('dialog').close();
+$('close').onclick=closeModal;
+$('dialog').onclick=e=>{if(e.target===$('dialog'))closeModal()};
+function demoData(){
+ let seed=128;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647-.5);
+ const data=Array.from({length:71},(_,i)=>{
+  const f=10**(5-i*.1),[x,y]=z(model(0),[9.8,148,.000105,.93,21],f),a=.017*Math.hypot(x,y);
+  return {f,x:x+rand()*a,y:y+rand()*a};
+ });
+ return {name:'CHI660E_Demo.txt',demo:true,data,found:true};
+}
+const sets=[demoData()];
+let S,m,tab=0,equal=true,targets=[],lastHover=-1;
+const active=d=>!d.off&&d.f>=S.low&&d.f<=S.high;
+const selected=()=>S.data.filter(active);
+const values=()=>S.initial.map(Number);
+const tabs=[...document.querySelectorAll('.tab')];
+$('model').innerHTML=models.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('');
+function newParams(){
+ S.locks=m.parts.map(()=>false);S.fit=null;
+ const data=selected();S.initial=guess(m,data.length?data:S.data).map(v=>num(v,6));
+}
+function load(s){
+ S=s;
+ if(s.model==null){
+   s.model=+$('model').value;s.low=s.data.at(-1).f;s.high=s.data[0].f;s.weight='mod';s.multi=true;
+   m=model(s.model);newParams();
+ }else m=model(s.model);
+ $('model').value=S.model;$('fileName').textContent=S.name;$('demo').hidden=!S.demo;
+ $('points').textContent=S.data.length+' 个';$('range').textContent=hz(S.data.at(-1).f)+' – '+hz(S.data[0].f);
+ $('low').value=S.low;$('high').value=S.high;$('weight').value=S.weight;$('multi').checked=S.multi;
+ if(!S.fit)tab=0;
+ renderSide();refresh();
+}
+function circuit(){
+ let out='',x=14;
+ function path(d,accent=false){out+='<path d="'+d+'" stroke="'+(accent?'#007d76':'#274857')+'"/>'}
+ function dot(x,y,r=3){out+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#274857" stroke="none"/>'}
+ function label(x,y,t){out+='<text x="'+x+'" y="'+y+'" font-size="14" fill="#213e49" font-weight="500" stroke="none" text-anchor="middle">'+t+'</text>'}
+ function res(x,y,t,above=false){
+   path('M'+x+' '+y+'h9l4 -8 7 16 7 -16 7 16 7 -16 4 8h9',true);
+   label(x+27,y+(above?-16:24),t);
+ }
+ function war(x,y){
+   path('M'+x+' '+y+'h9m32 0h9');path('M'+(x+9)+' '+(y-10)+'h32v20h-32z',true);label(x+25,y+5,'W');
+ }
+ dot(x,64,3.7);path('M14 64h12');x+=12;
+ if(m.L>=0){path('M'+x+' 64h4'+('a6 7 0 0 1 12 0'.repeat(4))+'h4',true);label(x+27,47,'L');x+=56}
+ res(x,64,'Rs',true);x+=54;path('M'+x+' 64h20');x+=20;
+ for(const b of m.blocks){
+   let len=b.w?145:101,c=x+len/2;
+   dot(x,64);dot(x+len,64);
+   path('M'+x+' 64V37H'+(c-11)+'M'+(c+11)+' 37H'+(x+len)+'V89H'+(x+len/2+(b.w?52:27))+'M'+x+' 64V89H'+(c-(b.w?52:27)));
+   label(c,21,b.label);
+   if(b.a<0)path('M'+(c-11)+' 37h6m0 -10v20m10 -20v20m0 -10h6',true);
+   else path('M'+(c-11)+' 37h12l-11 -10m11 10-11 10M'+c+' 27l11 10-11 10',true);
+   res(c-(b.w?52:27),89,m.parts[b.r].key);
+   if(b.w)war(c+2,89);
+   x+=len;path('M'+x+' 64h23');x+=23;
+ }
+ if(m.series){war(x,64);x+=50}
+ dot(x,64,3.7);
+ $('circuit').innerHTML='<svg viewBox="0 0 '+(x+16)+' 130" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1" role="img" aria-label="'+m.formula+'">'+out+'</svg>';
+ $('circuit').title=m.formula;
+}
+function renderSide(){
+ circuit();
+ $('params').innerHTML=m.parts.map((b,i)=>'<div class="param"><label title="'+b.desc+'" for="p'+i+'">'+b.key+'</label><div class="field"><input id="p'+i+'" autocomplete="off" spellcheck="false" value="'+esc(S.initial[i])+'"><small>'+b.unit+'</small></div><button class="lock iconBtn '+(S.locks[i]?'active':'')+'" aria-pressed="'+S.locks[i]+'" title="'+(S.locks[i]?'解除固定':'固定此参数')+'">'+icon(S.locks[i]?'lock':'unlock')+'</button></div>').join('');
+ document.querySelectorAll('.lock').forEach((el,i)=>{
+    el.onclick=()=>{S.locks[i]=!S.locks[i];renderSide();invalidate()};
+    $('p'+i).oninput=e=>{S.initial[i]=e.target.value;if(S.fit)invalidate()};
+ });
+}
+function invalidate(){S.fit=null;if(tab===2)tab=0;refresh()}
+$('model').onchange=()=>{S.model=+$('model').value;m=model(S.model);newParams();renderSide();invalidate()};
+$('guess').onclick=()=>{
+ const data=selected();if(!data.length)return toast('请先恢复有效频点');
+ S.initial=guess(m,data).map((v,i)=>S.locks[i]?S.initial[i]:num(v,6));renderSide();invalidate();toast('已根据选中频段估算未固定参数');
+};
+$('options').onclick=()=>{$('settings').hidden=!$('settings').hidden;$('options').setAttribute('aria-expanded',!$('settings').hidden)};
+for(let key of ['low','high','weight','multi'])$(key).onchange=e=>{
+ const v=e.target.value;
+ if((key==='low'||key==='high')&&!(+v>0&&isFinite(+v))){e.target.value=S[key];return toast('频率必须为正数')}
+ S[key]=key==='multi'?e.target.checked:key==='weight'?v:+v;invalidate();
+};
+function calculate(){
+ const initial=values();
+ for(const [i,v] of initial.entries()){
+   if(!Number.isFinite(v)||v<=0||v>1e19||v<1e-19||(m.parts[i].alpha&&(v<.001||v>1))){
+     $('p'+i).focus();throw Error(m.parts[i].key+(m.parts[i].alpha?' 须在 0.001 到 1 之间':' 须在 1e-19 到 1e19 之间'));
+   }
+ }
+ if(S.low>S.high)throw Error('最低频率不能大于最高频率');
+ S.fit=fit(m,selected(),initial,S.locks,S.weight,S.multi);
+ refresh();
+}
+$('run').onclick=()=>{
+ const btn=$('run');btn.disabled=true;btn.textContent='正在拟合…';
+ setTimeout(()=>{try{calculate();toast(!S.fit.n?'已计算固定参数曲线':S.fit.ok?'拟合完成，共 '+S.fit.count+' 个频点':'达到停止条件，请检查拟合结果')}
+ catch(e){toast(e.message)}finally{btn.disabled=false;btn.innerHTML=icon('play')+'开始拟合'}},35);
+};
+function resultRows(){
+ const r=S.fit;
+ return [['参数','含义','拟合值','单位','相对标准误','初值','固定'],...m.parts.map((b,i)=>[b.key,b.desc,r.p[i],b.unit||'1',S.locks[i]?'固定':pct(r.se[i]),S.initial[i],S.locks[i]?'是':'否'])];
+}
+function results(){
+ const r=S.fit;
+ $('copy').hidden=!r;$('status').hidden=!r;$('stats').innerHTML='';
+ if(!r){$('results').innerHTML='<div class="empty">选择电路并点击「开始拟合」，在这里查看参数与误差。</div>';return}
+ const good=r.ok&&r.n;
+ $('status').innerHTML=good?icon('check')+'已收敛':r.n?'未收敛':'全部固定';
+ $('status').style.cssText=good?'':'color:#955311;background:#fff2dc';
+ $('stats').innerHTML='<span title="加权残差平方和 / (2N − 自由参数数)">χ² / ν <b>'+r.chi.toExponential(3)+(r.weight==='unit'?' Ω²':'')+'</b></span><span title="复阻抗相对均方根误差">相对 RMS <b>'+pct(r.rms)+'</b></span>';
+ $('results').innerHTML=(!r.ok||r.weak||r.rms>.05?'<div class="notice">'+(!r.ok?'未确认收敛。':'')+(r.weak?'参数不确定度较大或已达边界。':'')+(r.rms>.05?'相对 RMS 超过 5%。':'')+'建议检查残差、初值与电路选择。</div>':'')+
+ '<div class="scroll"><table><thead><tr><th>参数</th><th>拟合值</th><th>单位</th><th>相对标准误</th></tr></thead><tbody>'+resultRows().slice(1).map(([k,d,v,u,se])=>'<tr><td><b>'+k+'</b><small>'+d+'</small></td><td>'+num(v,6)+'</td><td>'+u+'</td><td>'+se+'</td></tr>').join('')+'</tbody></table></div><div class="foot">'+r.count+' 个频点 · '+(r.weight==='mod'?'模值加权':'等权重')+' · '+r.it+' 次迭代<button id="reuse" class="link end">用作初值</button></div>';
+ $('reuse').onclick=()=>{S.initial=r.p.map(v=>num(v,9));renderSide();invalidate();toast('已将拟合值填入初始参数')};
+}
+function refresh(){results();draw()}
+const teal='#008880',orange='#f47a40',blue='#526eb2';
+function rows(){
+ return [['频率 / Hz','Z′ / Ω','Z″ / Ω','|Z| / Ω','相位 / °','拟合 Z′ / Ω','拟合 Z″ / Ω','Δ实部 / %','Δ虚部 / %','参与拟合'],...S.data.map(d=>{
+   const {x,y,f}=d,mag=Math.hypot(x,y),[a,b]=S.fit?z(m,S.fit.p,f):[null,null];
+   return [f,x,y,mag,Math.atan2(y,x)*180/Math.PI,a,b,...(S.fit?[(x-a)/mag*100,(y-b)/mag*100]:[null,null]),active(d)?'是':'否'];
+ })];
+}
+function table(){
+ const [header,...data]=rows(),scroll=$('dataTable').scrollTop,left=$('dataTable').scrollLeft;
+ $('dataTable').innerHTML='<table><thead><tr><th>使用</th>'+header.slice(0,S.fit?9:5).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.map((row,i)=>'<tr class="'+(active(S.data[i])?'':'off')+'"><td><input type="checkbox" aria-label="选择第 '+(i+1)+' 个点" data-index="'+i+'" '+(active(S.data[i])?'checked':'')+(inRange(S.data[i])?'':' disabled')+'></td>'+row.slice(0,S.fit?9:5).map(v=>'<td>'+num(v,7)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ $('dataTable').scrollTop=scroll;$('dataTable').scrollLeft=left;
+}
+const inRange=d=>d.f>=S.low&&d.f<=S.high;
+$('dataTable').onchange=e=>togglePoint(+e.target.dataset.index);
+function togglePoint(i){
+ const d=S.data[i];if(!inRange(d))return toast('该点在拟合频率范围外，请调整拟合设置');
+ d.off=!d.off;invalidate();
+}
+$('restore').onclick=()=>{S.data.forEach(d=>d.off=false);S.low=S.data.at(-1).f;S.high=S.data[0].f;$('low').value=S.low;$('high').value=S.high;invalidate()};
+tabs.forEach((b,i)=>b.onclick=()=>{if(i===2&&!S.fit)return toast('请先完成拟合，再查看残差图');tab=i;draw()});
+function expand(){
+ $('chart').classList.toggle('big');document.body.style.overflow=$('chart').classList.contains('big')?'hidden':'';draw();
+}
+$('expand').onclick=expand;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&$('chart').classList.contains('big'))expand()});
+function ticks(a,b,n){
+ const raw=(b-a)/n,unit=10**Math.floor(Math.log10(raw)),step=([1,2,2.5,5,10].find(x=>x*unit>=raw*.88)||10)*unit;
+ const t=[];
+ for(let i=0,s=Math.ceil(a/step-1e-8);i<32&&(s+i)*step<=b+step*1e-8;i++)t.push((s+i)*step);
+ return t;
+}
+const marker=(t,c=teal)=>'<span class="legendItem"><i class="point" style="border-color:'+c+'"></i>'+t+'</span>';
+function draw(){
+ if(!S)return;
+ if(tab===2&&!S.fit)tab=0;
+ const r=S.fit,data=S.data,used=selected(),omit=data.length-used.length,plot=$('plot');
+ targets=[];$('tip').hidden=true;
+ tabs.forEach((b,i)=>b.classList.toggle('active',i===tab));
+ $('hint').textContent=tab===3?'勾选要参与拟合的数据点':tab===2?'残差 = (实测值 − 拟合值) / |Z实测| × 100%':'悬停查看数值，点击数据点可排除或恢复';
+ $('restore').hidden=!omit;$('restore').textContent='恢复全部 ('+omit+')';
+ $('savePlot').title=tab===3?'下载数据表':'下载当前图表';
+ $('legend').hidden=plot.hidden=tab===3;plot.style.display=tab===3?'none':'block';
+ $('dataTable').hidden=tab!==3;
+ if(tab===3)return table();
+ $('legend').innerHTML=(tab===2?marker('实部残差')+marker('虚部残差',blue):marker(S.demo?'模拟数据':'实测数据')+(r?'<span class="legendItem"><i class="line"></i>拟合曲线</span>':''))+
+ (tab===0?'<label class="row end"><input type="checkbox" id="equal" '+(equal?'checked':'')+'>等比例坐标</label>':'');
+ if(!tab)$('equal').onchange=e=>{equal=e.target.checked;draw()};
+ const w=plot.clientWidth,h=plot.clientHeight,small=w<540;
+ if(w<100||h<80)return;
+ const l=small?55:78,right=w-(small?17:33),width=right-l;
+ const top=small?21:26,bottom=h-(small?43:52),height=bottom-top;
+ const txt=(x,y,label,anchor='middle',color='#607480',size=small?10:12,rot=false)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'" '+(rot?'transform="rotate(-90 '+x+' '+y+')"':'')+'>'+label+'</text>';
+ const path=(d,c,sw=1,dash='')=>'<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="'+sw+'" stroke-dasharray="'+dash+'" stroke-linecap="round" stroke-linejoin="round"/>';
+ let out='<rect width="100%" height="100%" fill="white"/><g font-family="Arial, sans-serif">';
+ const minF=Math.log10(data.at(-1).f),maxF=Math.log10(data[0].f);
+ let curve=[];
+ if(r&&tab<2){
+   let min=Math.log10(used.at(-1).f),max=Math.log10(used[0].f);
+   for(let j=0;j<=480;j++){
+     const f=10**(min+(max-min)*j/480),[x,y]=z(m,r.p,f);curve.push({f,x,y});
+   }
+ }
+ function pane(ya,yb,getY,name,bottomAxis,color=teal,logY=false){
+   let list=data.map((d,i)=>({xx:tab?Math.log10(d.f):d.x,yy:getY(d),i})),line=curve.map(d=>({xx:tab?Math.log10(d.f):d.x,yy:getY(d)}));
+   const both=list.concat(line).filter(d=>Number.isFinite(d.xx)&&Number.isFinite(d.yy));
+   if(!both.length)return;
+   let x0=Math.min(...both.map(d=>d.xx)),x1=Math.max(...both.map(d=>d.xx)),y0=Math.min(...both.map(d=>d.yy)),y1=Math.max(...both.map(d=>d.yy));
+   const H=yb-ya;
+   if(tab){x0=minF;x1=maxF}
+   if(x0===x1){x0-=.5;x1+=.5}
+   if(y0===y1){const pad=Math.abs(y0)*.05||1;y0-=pad;y1+=pad}
+   if(!tab){
+     const dx=x1-x0,dy=y1-y0;
+     x0=x0>=0&&x0<.3*dx?0:x0-.055*dx;x1+=.065*dx;
+     y0=y0>=0&&y0<dy*.3?0:y0-.065*dy;y1+=.09*dy;
+     if(equal){
+       const unit=Math.max((x1-x0)/width,(y1-y0)/H),extra=unit*width-(x1-x0);
+       x0-=extra*.5;x1+=extra*.5;if(x0<0&&both.every(d=>d.xx>=0)){x1-=x0;x0=0}
+       const remain=unit*H-(y1-y0);if(y0<0)y0-=remain*.35;y1=y0+unit*H;
+     }
+   }else if(tab===2){
+     const max=data.reduce((max,d)=>{const [x,y]=z(m,r.p,d.f);return Math.max(max,Math.max(Math.abs(x-d.x),Math.abs(y-d.y))/Math.hypot(d.x,d.y))},0)*115;
+     y0=-(max||1);y1=max||1;
+   }else {const dy=y1-y0;y1+=dy*.09;y0-=dy*.09}
+   const X=v=>l+(v-x0)/(x1-x0)*width,Y=v=>yb-(v-y0)/(y1-y0)*H;
+   const xt=tab&&maxF-minF>=1?Array.from({length:Math.ceil(maxF-minF)+1},(_,i)=>Math.ceil(minF)+i).filter((v,i)=>v<=maxF&&i%Math.max(1,Math.ceil((maxF-minF)/(width/58)))===0):ticks(x0,x1,width/(small?56:84));
+   if(color===teal){
+    for(let v of xt){
+     const x=X(v);
+     out+=path('M'+x+' '+ya+'V'+yb,'#dce5e8',1,'3 4');
+     if(bottomAxis)out+=txt(x,yb+20,num(tab?10**v:v,4));
+    }
+    for(let v of ticks(y0,y1,H/(small?38:47))){
+     const y=Y(v);
+     out+=path('M'+l+' '+y+'H'+right,v===0?'#adbfc5':'#dce5e8',1,v===0?'':'3 4')+txt(l-10,y+4,num(logY?10**v:v,4),'end');
+    }
+    out+=path('M'+l+' '+ya+'V'+yb+'H'+right,'#8b9ea7',1.1);
+    out+=txt(small?13:20,(ya+yb)/2,name,'middle','#344f59',small?11:14,true);
+    if(bottomAxis)out+=txt((l+right)/2,h-10,tab?'f (Hz)':"Z′ (Ω)",'middle','#344f59',small?11:14);
+   }
+   if(line.length)out+=path(line.map(({xx,yy},i)=>(i?'L':'M')+X(xx).toFixed(2)+' '+Y(yy).toFixed(2)).join(''),orange,2.55);
+   const rad=data.length>400?1.7:small||tab?2.9:4.05;
+   for(let {xx,yy,i} of list){
+     if(!Number.isFinite(yy))continue;
+     const x=X(xx),y=Y(yy),on=active(data[i]);
+     targets.push({x,y,i,yy,color});
+     out+='<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" stroke="'+(on?color:'#a9b5bb')+'" fill="white" stroke-width="'+(small||tab?1.45:2)+'" opacity="'+(on?1:.63)+'"/>';
+     if(!on)out+=path('M'+(x-4)+' '+(y-4)+'l8 8','#95a2a9',1.5);
+   }
+ }
+ if(!tab)pane(top,bottom,d=>-d.y,'−Z″ (Ω)',true);
+ if(tab===1){
+    const mid=top+height/2;
+    pane(top,mid-14,d=>Math.log10(Math.hypot(d.x,d.y)),'|Z| (Ω)',false,teal,true);
+    pane(mid+14,bottom,d=>Math.atan2(d.y,d.x)*180/Math.PI,'φ (°)',true);
+ }
+ if(tab===2)for(let k=0;k<2;k++)pane(top,bottom,d=>((k?d.y:d.x)-z(m,r.p,d.f)[k])/Math.hypot(d.x,d.y)*100,'ΔZ / |Z| (%)',true,k?blue:teal);
+ plot.setAttribute('viewBox','0 0 '+w+' '+h);
+ plot.innerHTML=out+'</g>';
+}
+function closestPoint(e){
+ const rect=$('plot').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ let hit=null,best=135;
+ for(const pt of targets){const ds=(pt.x-x)**2+(pt.y-y)**2;if(ds<best){hit=pt;best=ds}}
+ return hit;
+}
+$('plot').onpointermove=e=>{
+ const hit=closestPoint(e),tip=$('tip');tip.hidden=!hit;$('plot').style.cursor=hit?'pointer':'default';
+ if(!hit)return;
+ const d=S.data[hit.i];
+ tip.innerHTML='<b>'+hz(d.f)+'</b>'+(active(d)?'':' · 已排除')+'<br>Z′　'+num(d.x,6)+' Ω<br>Z″　'+num(d.y,6)+' Ω'+(tab===2?'<br>残差　'+num(hit.yy)+'%':tab===1?'<br>|Z|　'+num(Math.hypot(d.x,d.y))+' Ω<br>相位　'+num(Math.atan2(d.y,d.x)*180/Math.PI)+'°':'');
+ tip.style.left=Math.max(4,hit.x+tip.offsetWidth+22>$('plot').clientWidth?hit.x-tip.offsetWidth-12:hit.x+12)+'px';
+ tip.style.top=Math.min($('chartBody').clientHeight-tip.offsetHeight-10,hit.y+20)+'px';
+};
+$('plot').onpointerleave=()=>$('tip').hidden=true;
+$('plot').onclick=e=>{const hit=closestPoint(e);if(hit)togglePoint(hit.i)};
+new ResizeObserver(()=>draw()).observe($('chartBody'));
+function choice(id,ic,title,desc='',cls=''){
+ return '<button class="choice '+cls+'" id="'+id+'">'+icon(ic)+'<span>'+esc(title)+(desc?'<small>'+esc(desc)+'</small>':'')+'</span></button>';
+}
+$('help').onclick=()=>dialog('使用说明',`
+<h3>1　从辰华导出数据</h3><p>在辰华工作站软件中将交流阻抗测试结果转成 TXT（Convert to TXT 或文本另存）。直接把文件拖入页面，仪器说明可保留。也可复制表格后粘贴。原始二进制 .bin 请先转成文本。</p>
+<h3>2　核对列名和虚部方向</h3><p>推荐表头为 Freq/Hz, Z'/ohm, Z"/ohm。无表头时，前三列按频率 (Hz)、实部 (Ω)、带符号的虚部 (Ω) 读取。若第三列实际为 −Z″，从文件栏右侧的 ··· 中切换符号。Nyquist 纵轴显示 −Z″。一个文件请只放一组谱。</p>
+<h3>3　根据体系选电路</h3><p>单个近似半圆可先试单时间常数 RC，压扁的弧可试 CPE，有低频扩散尾可试 Randles，两个弧可试双时间常数。电路图中的 ∥ 表示并联。频率以 Hz 计，ω = 2πf。常相位元件 Z = 1 / [Q(jω)ⁿ]，0.001 ≤ n ≤ 1。半无限 Warburg 阻抗 Z = σ(1 − j) / √ω，比较其它软件时请核对系数定义。</p>
+<h3>4　拟合与检查</h3><p>载入时自动估算初值，可输入科学计数法。点击锁定后该参数保持给定值。点击图中异常点可排除，再次点击恢复。拟合设置可限制频率范围、调整权重或关闭多组初值寻优。多组寻优会同时尝试手动初值和其他估计值。点击「开始拟合」后检查残差是否有系统性偏离。</p>
+<h3>5　理解结果</h3><p>采用 Levenberg–Marquardt 非线性最小二乘法，同时拟合实部与虚部。χ² / ν = Σ w|Z实测 − Z拟合|² / (2N − p)，N 为选中频点数，p 为自由参数数，模值加权 w = 1/|Z实测|²，等权重 w = 1。相对 RMS 为复阻抗相对误差的均方根。相对标准误来自局部雅可比矩阵与残差方差近似，奇异时显示 —。参数到达边界或强相关时，误差估计可能失真。</p>
+<p>收敛只说明优化停止，不能证明电路具有唯一性或符合反应机理。数据表中未选频点的拟合值仅是模型预测。示例谱为程序生成。所有数据仅保留在当前页面内存中，关闭或刷新前请导出。</p>
+`);
+$('import').onclick=()=>{
+ dialog('导入阻抗谱',`<button id="drop">${icon('upload')}点击选择文件，或拖放到此处<small>支持 TXT、CSV、TSV 和纯文本 DAT，可多选</small></button>
+ <h3>辰华 CHI 系列</h3><p>在工作站软件中转为 TXT 后直接导入，无需删除文件头。每个文件包含一组谱。二进制 BIN 文件需先转成文本。</p>
+ <h3>通用三列格式</h3><p>频率 (Hz)、Z′ (Ω)、Z″ (Ω)，用逗号、制表符或空格分隔。若记录的是 −Z″，请标明列名。</p>`+choice('toPaste','paste','粘贴表格数据')+choice('sample','download','下载示例 TXT'));
+ $('drop').onclick=()=>$('files').click();$('toPaste').onclick=$('paste').onclick;$('sample').onclick=sampleFile;
+};
+function sampleFile(){
+ const lines=sets[0].data.map(({f,x,y})=>[f,x,y,Math.hypot(x,y),Math.atan2(y,x)*180/Math.PI].map(a=>num(a,9)).join(', '));
+ save('CHI660E_Demo.txt','A.C. Impedance\r\nSimulated data\r\n\r\nFreq/Hz, Z\'/ohm, Z"/ohm, Z/ohm, Phase/deg\r\n'+lines.join('\r\n'),'text/plain');
+}
+let pasteCount=0;
+$('paste').onclick=()=>{
+ dialog('粘贴数据','<p>从辰华文本文件或表格复制数据。无表头时依次为频率 (Hz)、Z′ (Ω)、Z″ (Ω)。</p><textarea id="raw" placeholder="Freq/Hz, Z′/ohm, Z″/ohm&#10;100000, 5.83, -0.14&#10;79433, 5.90, -0.21&#10;…"></textarea><label class="row"><input type="checkbox" id="neg">无表头时，第三列为 −Z″</label><p id="problem" style="color:#b64b2a"></p><button id="read" class="end btn primary">读取数据</button>');
+ $('raw').focus();
+ $('read').onclick=()=>{
+   try{const s=parse($('raw').value);
+   if(!s.found&&$('neg').checked){s.neg=true;s.data.forEach(d=>d.y=-d.y)}
+   s.name='粘贴数据 '+(++pasteCount);accept([s],[]);
+   }catch(e){$('problem').textContent=e.message}
+ };
+};
+function accept(ok,bad){
+ if(ok.length){
+   sets.push(...ok);closeModal();load(ok[0]);
+   const s=ok[0];
+   toast('已导入 '+ok.length+' 组数据'+(ok.length>1?'，点击文件名切换':'，请选电路并开始拟合'));
+   for(const item of ok){
+     const notes=[];
+     if(new Set(item.data.map(d=>d.f)).size<item.data.length)notes.push('包含重复频率，请确认文件只含一组谱');
+     if(!item.found)notes.push('未检测到完整表头，按频率、实部、'+(item.neg?'−Z″':'Z″')+' 读取');
+     if(item.invalid)notes.push('已跳过 '+item.invalid+' 行无效记录');
+     if(item.data.filter(d=>d.y>0).length>.8*item.data.length)notes.push('多数虚部为正，请检查原始虚部符号');
+     if(notes.length)bad.push(item.name+'　'+notes.join('。'));
+   }
+ }
+ if(bad.length)dialog(ok.length?'导入提示':'未能导入',bad.map(a=>'<p style="overflow-wrap:anywhere">'+esc(a)+'</p>').join('')+(ok.length?'<p>可通过数据栏右侧的 ··· 核对或反转虚部符号。</p>':'<p>请确认已从辰华工作站导出文本文件。</p>')+'<button class="end btn" onclick="closeModal()">知道了</button>');
+}
+async function readFiles(files){
+ const ok=[],bad=[];
+ for(const f of files){
+   try{
+     if(f.size>16000000)throw Error('文件超过 16 MB，请拆成单组谱后导入');
+     const b=await f.arrayBuffer(),v=new Uint8Array(b);
+     let enc=v[0]===255&&v[1]===254?'utf-16le':v[0]===254&&v[1]===255?'utf-16be':'utf-8';
+     let str=new TextDecoder(enc).decode(b);if(str.includes('�'))str=new TextDecoder('gb18030').decode(b);
+     ok.push({...parse(str),name:f.name});
+   }catch(e){bad.push(f.name+'　'+e.message)}
+ }
+ if(files.length)accept(ok,bad);
+}
+$('files').onchange=e=>{readFiles([...e.target.files]);e.target.value=''};
+window.ondragover=e=>{e.preventDefault();$('drag').hidden=$('dialog').open};
+window.ondragleave=e=>{if(!e.relatedTarget)$('drag').hidden=true};
+window.ondrop=e=>{e.preventDefault();$('drag').hidden=true;readFiles([...e.dataTransfer.files])};
+$('choose').onclick=()=>{
+ dialog('切换数据集',sets.map((s,i)=>choice('s'+i,'file',s.name,s.data.length+' 个频点 · '+(s.demo?'模拟示例 · ':'')+(s.fit?'已计算':'待拟合'),s===S?'selected':'')).join('')+choice('addFile','upload','继续导入数据')+(sets.length>2?choice('batch','play','批量拟合未计算的数据','沿用当前电路和权重，跳过示例与已有结果'):''));
+ sets.forEach((s,i)=>$('s'+i).onclick=()=>{closeModal();load(s)});
+ $('addFile').onclick=$('import').onclick;
+ if($('batch'))$('batch').onclick=batch;
+};
+async function batch(){
+ const base=S,idx=S.model,md=model(idx),queue=sets.filter(s=>!s.demo&&!s.fit);
+ dialog('批量拟合','<p>将为 '+queue.length+' 组未拟合数据使用 '+md.name+'，'+(base.weight==='mod'?'模值加权':'等权重')+'。每组使用各自的有效频点，重新估算全部初值，开启多组寻优，不固定参数。</p><button class="btn primary end" id="goBatch">确认开始</button>');
+ $('goBatch').onclick=async()=>{
+   let done=0,fail=[],review=0;
+   for(const s of queue){
+     if(!$('dialog').open)break;
+     $('content').textContent='正在计算 '+(done+fail.length+1)+' / '+queue.length+' · '+s.name;
+     await new Promise(res=>setTimeout(res,20));
+     const low=s.low??s.data.at(-1).f,high=s.high??s.data[0].f;
+     try{
+       const data=s.data.filter(d=>!d.off&&d.f>=low&&d.f<=high);
+       if(data.length<3)throw Error('有效频点不足');
+       const initial=guess(md,data),locks=initial.map(()=>false);
+       const r=fit(md,data,initial,locks,base.weight,true);
+       if(!r.ok||r.weak||r.rms>.05)review++;
+       Object.assign(s,{model:idx,low,high,initial:initial.map(v=>num(v,10)),locks,weight:base.weight,multi:true,fit:r});done++;
+     }catch(e){fail.push(s.name+'　'+e.message)}
+   }
+   load(S);
+   if($('dialog').open)dialog('批量拟合结果','<p>完成 '+done+' 组，建议重点检查 '+review+' 组。可切换数据集查看残差，并从「导出结果」下载汇总表。</p>'+fail.map(s=>'<p>'+esc(s)+'</p>').join('')+'<button class="btn end" onclick="closeModal()">完成</button>');
+ };
+}
+$('more').onclick=()=>{
+ dialog('数据设置','<p>'+esc(S.name)+'<br>当前按 '+(S.neg?'−Z″（负虚部）':'Z″（带符号虚部）')+' 读取原始虚部列。</p>'+(!S.demo?choice('flip','wave','反转虚部符号','同时清除当前拟合并重新估算参数'):'')+choice('resetData','res','重置当前数据','恢复全部频点和初始设置，清除当前拟合')+choice('switchData','file','切换数据集 / 查看示例'));
+ if($('flip'))$('flip').onclick=()=>{S.data.forEach(d=>d.y=-d.y);S.neg=!S.neg;newParams();load(S);closeModal();toast('已反转虚部符号')};
+ $('resetData').onclick=()=>{S.data.forEach(d=>d.off=false);S.model=null;load(S);closeModal()};
+ $('switchData').onclick=$('choose').onclick;
+};
+const baseName=()=>S.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_');
+function save(name,text,mime){
+ const url=URL.createObjectURL(new Blob([text],{type:mime+';charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+function csv(name,lines){
+ const cell=x=>{let v=String(x??'');if(typeof x==='string'&&/^\s*[=+@-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ save(name+'.csv','\uFEFF'+lines.map(line=>line.map(cell).join(',')).join('\r\n'),'text/csv');
+}
+function saveData(){csv(baseName()+'_数据',rows())}
+function saveResults(){
+ const r=S.fit;
+ csv(baseName()+'_拟合结果',[['数据文件',S.name],['电路',m.formula],['来源',S.demo?'模拟谱':'导入数据'],['虚部列',S.neg?'负虚部':'带符号虚部'],['有效频点',r.count],['频率范围 Hz',S.low,S.high],['权重',r.weight==='mod'?'1/|Z|²':'1'],['多组寻优',S.multi?'是':'否'],['状态',$('status').textContent],['提示',$('results').querySelector('.notice')?.textContent||''],['χ² / ν',r.chi],['相对 RMS',r.rms],['W','σ(1 − j)/√ω'],[],...resultRows(),[],...rows()]);
+}
+function saveSummary(){
+ let lines=[['文件','电路','状态','需检查','频点','权重','χ² / ν','相对 RMS','参数','拟合值','单位','相对标准误']];
+ for(const s of sets.filter(s=>s.fit&&!s.demo)){
+  const md=model(s.model),r=s.fit;
+  md.parts.forEach((b,i)=>lines.push([s.name,md.formula,!r.n?'全部固定':r.ok?'已收敛':'未收敛',r.weak||!r.ok||r.rms>.05?'是':'否',r.count,r.weight==='mod'?'1/|Z|²':'1',r.chi,r.rms,b.key,r.p[i],b.unit||'1',s.locks[i]?'固定':r.se[i]??'']));
+ }
+ csv('EIS_拟合汇总',lines);
+}
+function savePlot(){
+ if(tab===3)return saveData();
+ const svg=$('plot').cloneNode(true),w=svg.clientWidth||$('plot').clientWidth,h=$('plot').clientHeight;
+ svg.querySelector('rect')?.remove();const inner=svg.innerHTML,label=tabs[tab].textContent;
+ const graph='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+(h+86)+'" viewBox="0 0 '+w+' '+(h+86)+'"><rect width="100%" height="100%" fill="white"/><g fill="#1b303a" font-family="Arial,sans-serif"><text x="18" y="24" font-weight="bold" font-size="14">'+esc(label)+' · '+esc(S.name.slice(0,Math.max(10,(w-150)/10)))+'</text><circle cx="23" cy="46" r="4" fill="white" stroke="'+teal+'" stroke-width="2"/><text x="34" y="51" font-size="13">'+(tab===2?'实部残差':S.demo?'模拟数据':'实测数据')+'</text>'+(S.fit?'<path d="M120 46h18" stroke="'+(tab===2?blue:orange)+'" stroke-width="3"/><text x="145" y="51" font-size="13">'+(tab===2?'虚部残差':'拟合曲线')+'</text>':'')+'<text x="18" y="'+(h+77)+'" font-size="12">'+(S.fit?esc(m.formula)+' · RMS '+pct(S.fit.rms):'EIS Studio')+'</text></g><g transform="translate(0 55)">'+inner+'</g></svg>';
+ save(baseName()+'_'+label+'.svg',graph,'image/svg+xml');
+}
+$('savePlot').onclick=savePlot;
+$('export').onclick=()=>{
+ const options=[];
+ if(S.fit)options.push(['report','report','完整拟合结果 · CSV','电路、参数、误差和各频点拟合值',saveResults]);
+ options.push(['data','table','当前数据表 · CSV','保留所有频点及选中状态',saveData]);
+ if(tab!==3)options.push(['graph','arc',tabs[tab].textContent+' · SVG','可缩放矢量图',savePlot]);
+ if(sets.some(s=>!s.demo&&s.fit))options.push(['summary','file','多组参数汇总 · CSV','仅包含已计算的导入数据',saveSummary]);
+ dialog('导出结果',options.map(o=>choice(...o.slice(0,4))).join('')+(!S.fit?'<p>完成拟合后可导出参数和拟合曲线。</p>':''));
+ options.forEach(([id,,,,fn])=>$(id).onclick=()=>{closeModal();fn()});
+};
+$('copy').onclick=async()=>{
+ const text=resultRows().map(r=>r.join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(text);toast('参数表已复制，可粘贴到表格软件')}
+ catch{dialog('复制参数表','<textarea id="copyBox" readonly>'+esc(text)+'</textarea><p>按 ⌘C 或 Ctrl+C 复制。</p>');$('copyBox').select()}
+};
+load(sets[0]);calculate();</script></body></html>
